@@ -76,13 +76,23 @@ const sample = fs.readFileSync(path.join(__dirname, 'sample-data.csv'), 'utf8');
 // ---------- 1. CSV 解析 ----------
 const rows = api.parseCSV(sample);
 check('CSV 列數 = 8（表頭+7筆）', rows.length === 8, 'got ' + rows.length);
-check('欄數 = 13', rows[0].length === 13 && rows[1].length === 13, 'head=' + rows[0].length + ' row1=' + rows[1].length);
+check('欄數 = 14', rows[0].length === 14 && rows[1].length === 14, 'head=' + rows[0].length + ' row1=' + rows[1].length);
 check('引號內逗號未被拆欄', rows[2][5] === '停售,待通知', 'got [' + rows[2][5] + ']');
 
 // ---------- 2. 欄位對應 ----------
 const built = api.buildData(sample);
 check('資料筆數 = 7', built.data.length === 7, 'got ' + built.data.length);
 check('無缺欄警告', built.missing.length === 0, built.missing.join(','));
+
+// ---------- 2.5 第 12 家廠牌（勸奉堂）----------
+check('廠牌共 12 家，最後一家是勸奉堂', api.FACTORIES.length === 12 && api.FACTORIES[11] === '勸奉堂',
+    api.FACTORIES.length + ' / ' + api.FACTORIES[11]);
+const quanfeng = built.data.find(function (x) { return x.name.indexOf('桂枝湯') !== -1; });
+check('勸奉堂欄會被解析（桂枝湯 = 1300）', quanfeng.prices['勸奉堂'] === 1300, String(quanfeng.prices['勸奉堂']));
+check('勸奉堂表頭被認成最新欄位', built.updated['勸奉堂'] && built.updated['勸奉堂'].indexOf('勸奉堂') === 0,
+    String(built.updated['勸奉堂']));
+check('面板各家折數／搭贈都有勸奉堂', api.getFactoryDiscounts()['勸奉堂'] === 6 && api.getModes()['勸奉堂'] === 'origin',
+    JSON.stringify([api.getFactoryDiscounts()['勸奉堂'], api.getModes()['勸奉堂']]));
 
 const guizhi = built.data.find(function (x) { return x.name.indexOf('桂枝湯') !== -1; });
 check('桂枝湯 富田=1200', guizhi.prices['富田'] === 1200);
@@ -551,7 +561,7 @@ check('丸劑：品名＋規格組成完整名稱', wan.data[0].name === '左歸
 check('丸劑：分類改為丸劑（蓋掉表內細分類）', wan.data[0].category === '丸劑', wan.data[0].category);
 check('丸劑：只對應到勝昌價格', wan.data[0].prices['勝昌'] === 2200 && wan.data[0].prices['富田'] === null,
     '' + wan.data[0].prices['勝昌']);
-check('丸劑：缺欄警告包含未提供價格的廠牌', wan.missing.length === 10, 'n=' + wan.missing.length);
+check('丸劑：缺欄警告包含未提供價格的廠牌', wan.missing.length === 11, 'n=' + wan.missing.length);
 
 const merged = api.mergeSheets([
     { label: '錠劑', text: PILL_CSV },
